@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Failure, Risk & Fraud Anomaly Analytics Console</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">RiskOps Console</div>
+          <div class="brand-sub">Payment &amp; Fraud Analytics</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="mainNav">
+        <button class="nav-item active" data-tab="overview">
+          <span class="nav-icon">◫</span>
+          <span>Executive Overview</span>
+        </button>
+        <button class="nav-item" data-tab="upi">
+          <span class="nav-icon">⇄</span>
+          <span>UPI Failure &amp; SPC</span>
+        </button>
+        <button class="nav-item" data-tab="velocity">
+          <span class="nav-icon">⏱</span>
+          <span>Velocity &amp; Sessions</span>
+        </button>
+        <button class="nav-item" data-tab="models">
+          <span class="nav-icon">◈</span>
+          <span>Anomaly &amp; Model Lab</span>
+        </button>
+        <button class="nav-item" data-tab="economics">
+          <span class="nav-icon">⚖</span>
+          <span>Fraud vs Friction Sim</span>
+        </button>
+        <button class="nav-item" data-tab="sqllab">
+          <span class="nav-icon">&lt;/&gt;</span>
+          <span>SQL Lab &amp; BI Pack</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="data-badge">
+          <span class="dot dot-ok"></span>
+          <div>
+            <div class="badge-title">300,000 Verified Logs</div>
+            <div class="badge-sub">250k UPI (INR) · 50k Card (USD)</div>
+          </div>
+        </div>
+        <div class="meta-note" id="metaGenerated">Loading SQLite bundle…</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Executive Overview</h1>
+          <p id="pageSubtitle" class="page-sub">Cross-rail payment failures, velocity risk signals, unsupervised anomaly detection, and fraud-friction unit economics</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="pill pill-info">SQLite 3 + NumPy Isolation Forest</span>
+          <span class="pill pill-warn" title="Source CSVs keep separate native currencies">INR &amp; USD Tagged Separately</span>
+          <button class="btn btn-secondary" id="exportReportBtn" title="Export current tab summary as JSON/CSV">Export Summary</button>
+        </div>
+      </header>
+
+      <!-- Tab 1: Executive Overview -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="kpi-grid" id="overviewKpis"></div>
+
+        <div class="callout-grid">
+          <div class="callout callout-danger">
+            <div class="callout-tag">Critical Discovery · Leakage Audit</div>
+            <h3>Deterministic Label Rule Found in Card Dataset</h3>
+            <p id="ruleCalloutText"></p>
+          </div>
+          <div class="callout callout-warn">
+            <div class="callout-tag">Data Quality Bug · Auto-Corrected</div>
+            <h3>41.5% Weekend Flag Mismatch Detected</h3>
+            <p>In <code>synthetic_fraud_dataset.csv</code>, <strong>20,755 / 50,000</strong> rows disagree with the actual <code>Timestamp</code> weekday. All analytics use SQL-derived <code>actual_is_weekend</code>. UPI timestamps match 100%.</p>
+          </div>
+          <div class="callout callout-teal">
+            <div class="callout-tag">Statistical Rigor · UPI Operations</div>
+            <h3>Real Ticket-Size Stress vs Baseline Noise</h3>
+            <p id="upiSignalCalloutText"></p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Monthly Transaction Trends</h2>
+                <p>UPI failure rate (%) alongside monthly volume (2024)</p>
+              </div>
+              <div class="seg-toggle" id="ovTrendToggle">
+                <button class="active" data-mode="upi">UPI (INR)</button>
+                <button data-mode="card">Card (USD)</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartOvMonthly"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Card Fraud Rule 2×2 Decomposition</h2>
+                <p>Exact breakdown of all 16,067 fraud labels across 50,000 records</p>
+              </div>
+            </div>
+            <div class="chart-box" id="chartOvRuleDecomp"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Unified Payment Rail Comparison</h2>
+              <p>Cross-rail summary keeping INR (UPI India 2024) and USD (Card/Digital Global 2023) strictly separated to avoid silent FX distortion</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="tblUnifiedRails"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Automated Data Quality &amp; Schema Coverage Matrix</h2>
+              <p>Direct outputs from SQL view <code>v_data_quality_audit</code> plus transparent disclosure of native vs proxied fields</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="tblDqAudit"></div>
+          <div class="coverage-note">
+            <strong>Schema Transparency Note:</strong> Raw logs do not contain native <code>latency_ms</code>, gateway <code>error_code</code>, or <code>wallet</code> rails, nor user IDs inside the UPI log. Congestion &amp; outage proxies use daily SPC failure spikes, <code>3G/Web</code> segments, and inter-transaction bursts. FX conversions are never applied silently.
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: UPI Failure & SPC -->
+      <section class="tab-panel" id="tab-upi">
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label>Sender Bank</label>
+            <select id="fSenderBank"><option value="ALL">All Banks</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Merchant Category</label>
+            <select id="fMerchant"><option value="ALL">All Categories</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Network Type</label>
+            <select id="fNetwork"><option value="ALL">All Networks</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Device Type</label>
+            <select id="fDevice"><option value="ALL">All Devices</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Sender State</label>
+            <select id="fState"><option value="ALL">All States</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Day Type</label>
+            <select id="fWeekend">
+              <option value="ALL">All Days</option>
+              <option value="0">Weekday</option>
+              <option value="1">Weekend</option>
+            </select>
+          </div>
+          <button class="btn btn-ghost" id="resetUpiFilters">Reset</button>
+        </div>
+
+        <div class="kpi-grid kpi-grid-5" id="upiFilteredKpis"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Daily UPI Failure Rate — Statistical Process Control (SPC p-Chart)</h2>
+              <p>365 daily failure rates vs centerline (4.95%) and ±3σ control limits; highlights genuine outage-spike candidates</p>
+            </div>
+            <div class="legend-inline">
+              <span><i class="sw sw-blue"></i>Daily Fail %</span>
+              <span><i class="sw sw-teal"></i>7d Rolling Avg</span>
+              <span><i class="sw sw-rose"></i>±3σ Breach</span>
+              <span><i class="sw sw-amber"></i>+2σ Warning</span>
+            </div>
+          </div>
+          <div class="chart-box chart-tall" id="chartUpiSpc"></div>
+          <div class="spc-strip" id="spcBreachStrip"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>8×8 Bank Corridor Failure Rate Heatmap</h2>
+                <p>Sender (rows) → Receiver (cols). Hover any cell for Wilson 95% CI, z-score &amp; failed GMV</p>
+              </div>
+              <span class="pill pill-neutral">Baseline: 4.95%</span>
+            </div>
+            <div class="chart-box chart-heatmap" id="chartUpiHeatmap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Filtered Slice Breakdown</h2>
+                <p>Dynamic cross-filter aggregation across all 250,000 UPI rows</p>
+              </div>
+              <div class="seg-toggle" id="upiBreakToggle">
+                <button class="active" data-dim="bank">Bank</button>
+                <button data-dim="cat">Category</button>
+                <button data-dim="net">Network</button>
+                <button data-dim="state">State</button>
+              </div>
+            </div>
+            <div class="chart-box chart-heatmap" id="chartUpiSlice"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Hourly Volume vs Failure Rate</h2>
+                <p>Off-hours (00:00–05:59, amber bars) carry lower volume but slightly elevated failure rates</p>
+              </div>
+            </div>
+            <div class="chart-box" id="chartUpiHourly"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Ticket-Size Stress Curve (INR Amount Tiers)</h2>
+                <p>Failure rate rises from 4.74% (₹250–500) to 5.76% (₹10k+); fraud rises to 0.332%</p>
+              </div>
+            </div>
+            <div class="chart-box" id="chartUpiAmtTiers"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Sender Age Group — Fraud Rate</h2>
+                <p>18–25 senders exhibit 1.83× the fraud rate of 46–55 (0.229% vs 0.125%, raw p = 0.025)</p>
+              </div>
+            </div>
+            <div class="chart-box" id="chartUpiAge"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Network × Device Matrix</h2>
+                <p>Failure rate (%) and GMV at risk across connectivity and OS combinations</p>
+              </div>
+            </div>
+            <div class="table-wrap" id="tblNetDevice"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Statistical Significance &amp; Benjamini-Hochberg FDR Audit</h2>
+              <p>Separates genuine operational signals from random Bernoulli variance across 15 dimensions (15-test family FDR control)</p>
+            </div>
+            <div class="seg-toggle" id="sigToggle">
+              <button class="active" data-fam="upi_failure">UPI Failure</button>
+              <button data-fam="upi_fraud">UPI Fraud</button>
+              <button data-fam="card_fraud">Card Fraud</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="tblSigTests"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Velocity & Sessions -->
+      <section class="tab-panel" id="tab-velocity">
+        <div class="kpi-grid kpi-grid-5" id="velKpis"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Failed Transactions (7d) Cliff</h2>
+                <p>Exact deterministic step-function: 14.5–15.7% fraud for 0–3 prior failures, jumping to <strong>100.0% at 4</strong></p>
+              </div>
+            </div>
+            <div class="chart-box" id="chartCardFc7"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Risk Score Decile &amp; 0.85 Threshold Cliff</h2>
+                <p>Fraud stays flat ~20% across 0.0–0.8, jumps to 61.1% in 0.8–0.9, and hits 100.0% above 0.85</p>
+              </div>
+              <div class="seg-toggle" id="rsCliffToggle">
+                <button class="active" data-mode="decile">Deciles</button>
+                <button data-mode="zoom">0.78–0.91 Zoom</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartCardRsCliff"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>SQL Inter-Transaction Gap Buckets</h2>
+                <p>Computed via <code>LAG(tx_epoch_sec) OVER (PARTITION BY user_id)</code>; sessions split at 24h inactivity</p>
+              </div>
+            </div>
+            <div class="chart-box" id="chartVelGaps"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Top UPI Isolation Forest Anomalies (Unlabeled)</h2>
+                <p>Highest anomaly scores across 250k UPI logs based on ticket z-score, off-hours, 3G/Web &amp; weekend flags</p>
+              </div>
+            </div>
+            <div class="table-wrap table-scroll" id="tblUpiAnomalies"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>User Session &amp; Velocity Timeline Explorer</h2>
+              <p>Inspect real SQL-sessionized <code>User_ID</code> histories with rapid retries, geo-jumps, device switches &amp; Isolation Forest scores</p>
+            </div>
+            <div class="filter-group">
+              <label>Select High-Velocity User</label>
+              <select id="userTimelineSelect"></select>
+            </div>
+          </div>
+          <div id="userSessionSummary" class="session-summary"></div>
+          <div class="table-wrap" id="tblUserTimeline"></div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Anomaly & Model Lab -->
+      <section class="tab-panel" id="tab-models">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Model &amp; Policy Benchmark — Leaky vs Non-Leaky Comparison</h2>
+              <p>Exact ROC-AUC and PR-AUC across rule audits, supervised baselines, and pure-NumPy Isolation Forests</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="tblModelSummary"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>ROC Curve Comparison</h2>
+                <p>Click legend items or inspect curves to see why non-leaky behavioral features alone sit near random chance</p>
+              </div>
+            </div>
+            <div class="chart-box chart-tall" id="chartRoc"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Score Distribution Overlap (Fraud vs Legit)</h2>
+                <p>Normalized density (%) showing class separation across risk &amp; anomaly engines</p>
+              </div>
+              <select id="histModelSelect" class="compact-select">
+                <option value="card_rs_policy">Card: Risk Score</option>
+                <option value="card_hybrid">Card: Hybrid (IF + Failed_7d)</option>
+                <option value="card_if_op">Card: Isolation Forest (Op)</option>
+                <option value="card_if_beh">Card: Isolation Forest (Beh Only)</option>
+                <option value="upi_if">UPI: Isolation Forest (250k)</option>
+              </select>
+            </div>
+            <div class="chart-box chart-tall" id="chartHist"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Logistic Regression Standardized Feature Weights</h2>
+              <p>Directly compares feature dominance with vs without <code>Risk_Score</code> and <code>Failed_Transaction_Count_7d</code></p>
+            </div>
+            <div class="seg-toggle" id="coefToggle">
+              <button class="active" data-set="operational">Operational (No Risk_Score)</button>
+              <button data-set="behavioral">Behavioral Only</button>
+              <button data-set="leaky">Leaky (Incl. Risk_Score)</button>
+            </div>
+          </div>
+          <div class="chart-box" id="chartCoefs"></div>
+        </div>
+      </section>
+
+      <!-- Tab 5: Fraud vs Friction Economics Simulator -->
+      <section class="tab-panel" id="tab-economics">
+        <div class="econ-layout">
+          <!-- Controls Sidebar Card -->
+          <div class="card econ-controls">
+            <div class="card-head">
+              <div>
+                <h2>Policy Controls</h2>
+                <p>Assumptions update exact SQL exposure sums live</p>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <label for="econModel">Scoring Engine</label>
+              <select id="econModel">
+                <option value="card_hybrid" selected>Card: Hybrid IF + Failed_7d (USD)</option>
+                <option value="card_rs_policy">Card: Risk_Score Policy (USD)</option>
+                <option value="card_if_op">Card: Isolation Forest — Op (USD)</option>
+                <option value="card_lr_op">Card: LogReg — Operational (USD)</option>
+                <option value="card_if_beh">Card: Isolation Forest — Beh (USD)</option>
+                <option value="upi_if">UPI: Isolation Forest (INR)</option>
+              </select>
+            </div>
+
+            <div class="control-block">
+              <div class="slider-head">
+                <label for="econThrIdx">Decision Threshold (Block Cutoff)</label>
+                <strong id="econThrVal">—</strong>
+              </div>
+              <input type="range" id="econThrIdx" min="0" max="49" step="1" value="35" />
+              <div class="slider-note" id="econThrSub">Move slider or click "Jump to Optimal"</div>
+            </div>
+
+            <div class="control-block">
+              <div class="slider-head">
+                <label for="econPolicyMode">Decision Architecture</label>
+              </div>
+              <div class="seg-toggle seg-full" id="econModeToggle">
+                <button class="active" data-mode="binary">2-Tier (Allow / Block)</button>
+                <button data-mode="tiered">3-Tier (+ Step-Up OTP)</button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="slider-head">
+                <label for="econCbMult">Chargeback / Loss Multiplier</label>
+                <strong id="econCbVal">1.5×</strong>
+              </div>
+              <input type="range" id="econCbMult" min="1.0" max="2.5" step="0.1" value="1.5" />
+              <div class="slider-note">1.0× = face value; 1.5–2.0× reflects fees, ops &amp; chargeback penalties</div>
+            </div>
+
+            <div class="control-block">
+              <div class="slider-head">
+                <label for="econFpCost">False-Positive Friction Cost</label>
+                <strong id="econFpVal">$60</strong>
+              </div>
+              <input type="range" id="econFpCost" min="5" max="120" step="1" value="60" />
+              <div class="slider-note">Breakeven FP ≈ $71 on 32.1% fraud base rate (vs ~$15 at real 0.2% rates)</div>
+            </div>
+
+            <div class="control-block" id="reviewCostWrap">
+              <div class="slider-head">
+                <label for="econRevCost">Step-Up Review / OTP Cost</label>
+                <strong id="econRevVal">$3</strong>
+              </div>
+              <input type="range" id="econRevCost" min="0.5" max="15" step="0.5" value="3" />
+            </div>
+
+            <div class="control-block" id="passRateWrap">
+              <div class="slider-head">
+                <label for="econPassRate">Legit Step-Up Pass Rate</label>
+                <strong id="econPassVal">85%</strong>
+              </div>
+              <input type="range" id="econPassRate" min="50" max="98" step="1" value="85" />
+              <div class="slider-note">% of legit users in grey zone who complete OTP/3DS smoothly</div>
+            </div>
+
+            <button class="btn btn-primary btn-full" id="jumpOptimalBtn">Jump to Profit-Optimal Threshold</button>
+            <div class="assumption-tag">
+              Simulated policy assumptions (clearly distinct from raw CSV data). Precision/Recall and exposed GMV come directly from exact dataset transactions.
+            </div>
+          </div>
+
+          <!-- Charts & Results -->
+          <div class="econ-results">
+            <div class="kpi-grid kpi-grid-4" id="econKpis"></div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Net Economic Value vs Threshold Curve</h2>
+                  <p>Fraud Loss Prevented minus Missed Fraud minus False-Positive Customer Friction (and Step-Up cost if enabled)</p>
+                </div>
+                <span class="pill pill-teal" id="econOptBadge">Optimal: —</span>
+              </div>
+              <div class="chart-box chart-tall" id="chartEconCurve"></div>
+            </div>
+
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h2>Precision, Recall &amp; Alert Rate</h2>
+                    <p>Classic fintech trade-off: lower thresholds catch more fraud at steep friction cost</p>
+                  </div>
+                </div>
+                <div class="chart-box" id="chartEconPr"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h2>Confusion Matrix &amp; Exposure at Active Cutoff</h2>
+                    <p id="econCmSubtitle">Exact counts and monetary exposure</p>
+                  </div>
+                </div>
+                <div id="econConfusion" class="cm-grid"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Active Policy Economic Breakdown</h2>
+                  <p>Executive recommendation dynamically computed for current slider settings</p>
+                </div>
+              </div>
+              <div class="chart-box chart-short" id="chartEconBars"></div>
+              <div class="rec-banner" id="econRecBanner"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 6: SQL Lab & BI Pack -->
+      <section class="tab-panel" id="tab-sqllab">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Production SQL Scripts Executed Against <code>payments_analytics.db</code></h2>
+              <p>Inspect window functions, sessionization, self-joins, Wilson 95% CIs, SPC p-charts, and policy economics SQL</p>
+            </div>
+            <div class="topbar-actions">
+              <button class="btn btn-secondary" id="copySqlBtn">Copy SQL</button>
+            </div>
+          </div>
+          <div class="sql-tabs" id="sqlFileTabs"></div>
+          <pre class="sql-viewer" id="sqlViewer"></pre>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Sample Live SQL Output — <code>v_card_risk_policy_sql</code></h2>
+              <p>Executed directly in SQLite (1.5× chargeback multiplier, $15 FP friction cost)</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="tblSqlPolicy"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Power BI / Tableau Export Pack</h2>
+              <p>Clean star-schema CSVs ready in <code>powerbi/exports/</code> + copy-paste DAX measures in <code>powerbi/DAX_Measures_and_Model_Guide.md</code></p>
+            </div>
+          </div>
+          <div class="bi-grid">
+            <div class="bi-item"><code>fact_upi_daily_spc.csv</code><span>365 rows · ±3σ SPC chart</span></div>
+            <div class="bi-item"><code>fact_upi_corridors.csv</code><span>64 rows · Wilson 95% CI heatmap</span></div>
+            <div class="bi-item"><code>fact_card_enriched_50k.csv</code><span>50,000 rows · Velocity + IF scores</span></div>
+            <div class="bi-item"><code>fact_policy_threshold_sweeps.csv</code><span>290 rows · Exact What-If DAX</span></div>
+            <div class="bi-item"><code>fact_statistical_tests.csv</code><span>44 rows · χ², Cramér's V, BH-FDR</span></div>
+            <div class="bi-item"><code>fact_upi_hourly_profile.csv</code><span>24 rows · Hourly load vs risk</span></div>
+            <div class="bi-item"><code>fact_unified_rails_summary.csv</code><span>8 rows · Cross-rail INR/USD</span></div>
+            <div class="bi-item"><code>fact_dq_audit.csv</code><span>9 rows · Automated QA checks</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Global floating tooltip -->
+  <div id="tooltip" class="tooltip"></div>
+
+  <script src="data/dashboard_data.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
